@@ -179,6 +179,8 @@ python main.py --dataset GtsCe --attack hybrid --batch_size 10
 
 ---
 
-## 9. 归档说明
+## 9. 数据与归档
 
-`archive/` 保存了与论文最终结果无关的历史代码，不影响主流程，详见 `archive/README.md`。
+- **`data/`、`results/`、`models/` 中的权重以外内容均不纳入版本管理**：拓扑数据、实验图片与统计 CSV 体积较大，按需本地保留（见 `.gitignore`）。
+- **`archive/`**：保存与论文最终结果无关的历史代码（早期独立脚本、调试脚本、旧版重复包），仅本地留存、不入库，不影响 `main.py` 与 `src/` 的任何功能。
+- **`models/rl_agent.pth`**：RL 选点的预训练权重（约 55 KB），已入库以保证结果可复现；重新训练方式见 `docs/使用手册.md` §5.3。
