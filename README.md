@@ -64,3 +64,8 @@ R 值为「性能–失效比例」曲线下面积，越接近 1 越韧。
 - `data/`、`results/`、`archive/` 体积较大，仅本地保留，未纳入版本管理。
 - `models/rl_agent.pth` 已入库，保证 RL 相关方案开箱可复现。
 - 详细参数、结果解读、二次开发见 [`docs/使用手册.md`](docs/使用手册.md)；模块职责见 [`docs/代码结构说明.md`](docs/代码结构说明.md)。
+
+## License
+
+[MIT](LICENSE) © 2025 Liwei Huang
+
