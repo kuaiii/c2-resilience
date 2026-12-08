@@ -1,0 +1,36 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+env/
+
+# ---- 数据（体积大，按需本地保留） ----
+data/raw/
+data/processed/
+data/testdata/
+
+# ---- 实验输出 ----
+results/
+pictures/
+
+# ---- 备用/归档（历史代码，仅本地留存，不入库） ----
+archive/
+
+# ---- IDE / 系统 ----
+.idea/
+.vscode/
+.trae/
+.DS_Store
+Thumbs.db
+*.swp
+
+# ---- 临时文件 ----
+*.log
+*.tmp
+~$*
