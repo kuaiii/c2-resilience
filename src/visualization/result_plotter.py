@@ -7,32 +7,49 @@ from matplotlib import font_manager
 import os
 import numpy as np
 
-# 设置中文字体
-# 尝试查找系统中的中文字体文件（如 SimHei），如果找到则加载，否则回退到备用字体列表。
-# 这是为了解决 Matplotlib 在默认情况下无法显示中文字符的问题。
-try:
-    font_path = 'C:/Windows/Fonts/simhei.ttf' 
-    if os.path.exists(font_path):
-        font_manager.fontManager.addfont(font_path)
-        plt.rcParams['font.sans-serif'] = ['SimHei'] 
-    else:
-        plt.rcParams['font.sans-serif'] = ['Arial Unicode MS', 'Microsoft YaHei', 'SimHei', 'sans-serif']
-except:
-    pass
-    
-# 解决负号显示为方块的问题
-plt.rcParams['axes.unicode_minus'] = False
+# Chinese font candidates, tried in order; the first installed one is used.
+_CJK_FONTS = ['SimHei', 'Microsoft YaHei', 'SimSun', 'Noto Sans CJK SC',
+              'Source Han Sans SC', 'WenQuanYi Zen Hei', 'Arial Unicode MS']
+_CJK_FONT = None
+
+
+def _setup_cjk_font():
+    global _CJK_FONT
+    # On Windows SimHei may be installed but not yet registered with matplotlib
+    simhei = os.path.join(os.environ.get('WINDIR', 'C:/Windows'), 'Fonts', 'simhei.ttf')
+    if os.path.exists(simhei):
+        try:
+            font_manager.fontManager.addfont(simhei)
+        except Exception:
+            pass
+    available = {f.name for f in font_manager.fontManager.ttflist}
+    for name in _CJK_FONTS:
+        if name in available:
+            _CJK_FONT = name
+            break
+    _apply_font()
+
+
+def _apply_font():
+    # seaborn resets font settings, so this is re-applied after each seaborn call
+    if _CJK_FONT:
+        plt.rcParams['font.sans-serif'] = [_CJK_FONT, 'DejaVu Sans']
+    # Fix minus signs being drawn as boxes
+    plt.rcParams['axes.unicode_minus'] = False
+
+
+_setup_cjk_font()
 
 def plot_line(x_ran, y_ran, x_tar, y_tar):
     """
-    绘制两种攻击模式（随机攻击 vs 定向攻击）下的对比折线图。
-    主要用于简单的二元对比展示。
+    Plot a comparison line chart for two attack modes (random vs targeted).
+    Used for a simple two-way comparison.
 
     Args:
-        x_ran (list): 随机攻击下的 X 轴数据（移除比例）。
-        y_ran (list): 随机攻击下的 Y 轴数据（GCC 大小）。
-        x_tar (list): 定向攻击下的 X 轴数据。
-        y_tar (list): 定向攻击下的 Y 轴数据。
+        x_ran (list): X data under random attack (removed fraction).
+        y_ran (list): Y data under random attack (GCC size).
+        x_tar (list): X data under targeted attack.
+        y_tar (list): Y data under targeted attack.
     """
     plt.figure()
     plt.plot(x_ran, y_ran, marker='.', color='#1f77b4', linestyle='-', label='Random')
@@ -47,37 +64,38 @@ def plot_line(x_ran, y_ran, x_tar, y_tar):
 
 def plot_different_topo(nums, X, Y, colors, linestyles, markers, labels, number, name, dataset_name, attack_mode, experiment_id):
     """
-    绘制不同拓扑或部署策略下的鲁棒性对比折线图。
-    这是生成 "攻击0.png" 等核心结果图的函数。
+    Plot robustness curves for different topologies or deployment strategies.
+    This is the function behind the core result figures.
 
     Args:
-        nums (int): 需要绘制的曲线数量（对应不同的策略）。
-        X (list of lists): 每个策略对应的 X 轴数据列表集合。
-        Y (list of lists): 每个策略对应的 Y 轴数据列表集合。
-        colors (list): 颜色列表，用于区分不同策略。
-        linestyles (list): 线型列表。
-        markers (list): 数据点标记列表。
-        labels (list): 图例标签列表。
-        number (int): 当前迭代编号，用于文件名后缀。
-        name (str): 图表标题/文件名前缀（如 "定向攻击"）。
-        dataset_name (str): 数据集名称。
-        attack_mode (str): 攻击模式名称。
-        experiment_id (int): 实验 ID。
+        nums (int): Number of curves to draw (one per strategy).
+        X (list of lists): X data lists, one per strategy.
+        Y (list of lists): Y data lists, one per strategy.
+        colors (list): Colors used to tell the strategies apart.
+        linestyles (list): Line styles.
+        markers (list): Data point markers.
+        labels (list): Legend labels.
+        number (int): Current iteration number, used as a file name suffix.
+        name (str): Figure/file name prefix.
+        dataset_name (str): Dataset name.
+        attack_mode (str): Attack mode name.
+        experiment_id (int): Experiment ID.
     """
-    # 临时设置默认字体以避免在设置特定中文字体前的警告
+    # Set a default font first to avoid warnings before the Chinese font is set
     rcParams['font.family'] = 'sans-serif'
     
-    # 使用 seaborn 设置绘图风格，使其更加美观
+    # Use a seaborn style to make the plot look nicer
     sns.set_style("whitegrid", {
         'grid.linestyle': '--',
         'grid.alpha': 0.5,
         'axes.facecolor': '#f8f9fa'
     })
     sns.set_context("notebook", font_scale=1.2)
+    _apply_font()
     
     fig, ax = plt.subplots()
     
-    # 循环绘制每一条曲线
+    # Draw each curve
     for i in range(nums):
         ax.plot(X[i], Y[i],
                 color=colors[i],
@@ -85,64 +103,45 @@ def plot_different_topo(nums, X, Y, colors, linestyles, markers, labels, number,
                 marker=markers[i],
                 label=labels[i])
 
-    # 设置 X 轴主刻度间隔为 0.2
+    # Set the X axis major tick interval to 0.2
     x_major_locator = MultipleLocator(0.2)
     ax.xaxis.set_major_locator(x_major_locator)
     ax.set_xlim(0, 1)
 
-    # 尝试加载中文字体属性对象，用于坐标轴标签
-    font_prop = None
-    try:
-        from matplotlib.font_manager import FontProperties
-        font_prop = FontProperties(family='SimHei')
-    except:
-        pass
+    # Reuse the CJK font picked at import time for the axis labels
+    font_prop = font_manager.FontProperties(family=[_CJK_FONT] if _CJK_FONT else None)
 
     ax.set_xlabel("移除节点比例 : f", fontproperties=font_prop)
     ax.set_ylabel("韧性能力", fontproperties=font_prop)
     
-    # 设置图例，尝试使用中文字体
-    try:
-        ax.legend(prop=font_prop)
-    except:
-        ax.legend()
+    ax.legend(prop=font_prop)
 
-    # 构建保存路径
+    # Build the save path
     save_dir = os.path.join('results', 'pictures', dataset_name, 'control', attack_mode, str(experiment_id))
     if not os.path.exists(save_dir):
         os.makedirs(save_dir)
         
     save_path = os.path.join(save_dir, name + str(number) + '.png')
     
-    # 保存图片，dpi=300 保证清晰度，bbox_inches='tight' 裁剪多余空白
+    # Save the figure: dpi=300 for sharpness, bbox_inches='tight' trims blank space
     plt.savefig(save_path, dpi=300, bbox_inches='tight')
     plt.close()
 
-def find(x_values):
-    """
-    辅助函数，直接返回输入值。
-    (目前看来是冗余函数，保留以兼容可能的外部调用)
-    """
-    return x_values
-
 def plot_curve(x_values, dataset_name, attack_mode, experiment_id):
     """
-    绘制不同策略下网络完全崩溃点（移除节点比例）的柱状图。
-    生成 "plot_avg.png"。
+    Plot a bar chart of the collapse point (removed fraction) for each strategy.
+    Writes "plot_avg.png".
 
     Args:
-        x_values (dict): 包含各策略崩溃点数据的字典。
-            key: 策略名称
-            value: 崩溃点列表（多次实验的结果）
-        dataset_name (str): 数据集名称。
-        attack_mode (str): 攻击模式。
-        experiment_id (int): 实验 ID。
+        x_values (dict): Collapse point data for each strategy.
+            key: strategy name
+            value: list of collapse points (results of several runs)
+        dataset_name (str): Dataset name.
+        attack_mode (str): Attack mode.
+        experiment_id (int): Experiment ID.
     """
-    from matplotlib.font_manager import FontProperties
-    try:
-        font = FontProperties(family='SimHei')
-    except:
-        font = None
+    font = font_manager.FontProperties(family=[_CJK_FONT] if _CJK_FONT else None)
+    _apply_font()
         
     sns.set_style("whitegrid", {
         'grid.linestyle': '--',
@@ -150,16 +149,16 @@ def plot_curve(x_values, dataset_name, attack_mode, experiment_id):
         'axes.facecolor': '#f8f9fa'
     })
     
-    # 定义 10 种颜色和标记，对应 10 种对比方案
-    # 颜色代码采用了柔和的配色方案
-    # 新增 Onion+Ra: #BCBD22 (Olive), Onion+RL: #17BECF (Cyan)
+    # Ten colors and markers, one per compared scheme
+    # The color codes use a soft palette
+    # Added Onion+Ra: #BCBD22 (olive), Onion+RL: #17BECF (cyan)
     colors = ['#4C72B0', '#55A868', '#C44E52', '#8172B3', '#CCB974', '#64B5CD', '#8C8C8C', '#E377C2', '#BCBD22', '#17BECF']
     markers = ['o', 's', '^', '*', 'x', '+', '*', 'x', 'p', 'h']
     
-    # 定义标准的显示顺序，确保柱状图按逻辑排列
+    # Fixed display order so the bars follow a logical order
     labels = ["Baseline", "RCP", "随机部署", "混合指标", "双层构造", "双峰+随机", "随机+RL", "GA+RL", "Onion+Ra", "Onion+RL"]
     
-    # 根据 x_values 中实际存在的数据提取绘图所需信息
+    # Collect only the strategies actually present in x_values
     xvalues_list = []
     valid_labels = []
     valid_colors = []
@@ -169,24 +168,24 @@ def plot_curve(x_values, dataset_name, attack_mode, experiment_id):
         if label in x_values:
             xvalues_list.append(x_values[label])
             valid_labels.append(label)
-            # 确保索引不越界（防御性编程）
+            # Guard against an out-of-range index
             if i < len(colors):
                 valid_colors.append(colors[i])
                 valid_markers.append(markers[i])
             else:
-                # 如果超出预定义颜色，使用默认黑色
+                # Past the predefined colors, use black
                 valid_colors.append('#000000')
                 valid_markers.append('o')
     
-    # 设置画布大小，宽度增加以容纳 10 个柱子
+    # Canvas size; widened to fit 10 bars
     plt.figure(figsize=(20, 6)) 
     
     x_pos = np.arange(len(valid_labels))
-    # 计算均值和标准差
+    # Compute mean and standard deviation
     means = [np.mean(values) for values in xvalues_list]
     stds = [np.std(values) for values in xvalues_list]
     
-    # 绘制柱状图，带有误差棒 (yerr)
+    # Draw the bars with error bars (yerr)
     bars = plt.bar(x_pos, means, yerr=stds, 
                   capsize=5, 
                   alpha=0.8, 
@@ -194,16 +193,16 @@ def plot_curve(x_values, dataset_name, attack_mode, experiment_id):
                   ecolor='black', 
                   width=0.6)
     
-    # 在柱子上方标注具体数值
+    # Print each value above its bar
     for i, bar in enumerate(bars):
         height = means[i]
         plt.text(bar.get_x() + bar.get_width()/2., height,
                 f'{height:.3f}',
                 ha='center', va='bottom')
     
-    # 绘制散点图，显示每次实验的具体分布情况
+    # Scatter plot showing each run's result
     for i, values in enumerate(xvalues_list):
-        # 添加轻微的随机抖动 (jitter) 防止点重叠
+        # Add slight jitter to keep points from overlapping
         x_scatter = np.random.normal(x_pos[i], 0.04, size=len(values))
         plt.scatter(x_scatter, values, 
                    alpha=0.4,
@@ -211,14 +210,14 @@ def plot_curve(x_values, dataset_name, attack_mode, experiment_id):
                    marker=valid_markers[i],
                    s=30)
 
-    # 设置标签和标题
+    # Set the axis labels and tick labels
     plt.xlabel("部署策略", fontsize=12, fontproperties=font)
     plt.ylabel("网络被完全分解时移除节点比例(%)", fontsize=12, fontproperties=font)
     plt.xticks(x_pos, valid_labels, fontproperties=font)
     plt.grid(True, axis='y', alpha=0.3, linestyle='--')
     plt.tight_layout()
     
-    # 保存结果
+    # Save the result
     save_dir = os.path.join('results', 'pictures', dataset_name, 'control', attack_mode, str(experiment_id))
     if not os.path.exists(save_dir):
         os.makedirs(save_dir)

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""生成 BA 无标度网络 (Barabási–Albert) 测试数据，输出到 data/testdata/。
+"""Generate BA scale-free (Barabási–Albert) test networks into data/testdata/.
 
-用法：
+Usage:
     python scripts/generate_ba_networks.py
 """
 import networkx as nx
@@ -10,12 +10,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_DIR = ROOT / 'data' / 'testdata'
 SIZES = [50, 100, 200, 500]
-M = 3  # 每个新节点连接的边数
+M = 3  # edges each new node connects
 
 
 def generate_ba_network(n, m=M):
-    """生成 n 个节点的 BA 无标度网络，边权默认 1.0。"""
-    print(f'生成 BA 网络: N={n}, m={m} ...')
+    """Build a BA scale-free network with n nodes; edge weight defaults to 1.0."""
+    print(f'Generating BA network: N={n}, m={m} ...')
     G = nx.barabasi_albert_graph(n, m)
     for u, v in G.edges():
         G[u][v]['weight'] = 1.0
@@ -25,9 +25,9 @@ def generate_ba_network(n, m=M):
 def save_gml(G, filename):
     try:
         nx.write_gml(G, str(filename))
-        print(f'已保存: {filename}')
+        print(f'Saved: {filename}')
     except Exception as e:
-        print(f'保存失败 {filename}: {e}')
+        print(f'Failed to save {filename}: {e}')
 
 
 def main():

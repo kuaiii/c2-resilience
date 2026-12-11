@@ -1,19 +1,18 @@
 # -*- coding: utf-8 -*-
-"""单次实验入口。
+"""Single-run experiment entry point.
 
-用法（在任意目录下均可执行，脚本会自动切换到项目根目录）：
+Usage (runs from any directory; the script switches to the project root first):
     python main.py --dataset GtsCe --attack random --batch_size 5
     python main.py --synthetic --nodes 100 --attack target --batch_size 5
 """
 import argparse
 import networkx as nx
 import os
-import random
 import sys
 from pathlib import Path
 from tqdm import tqdm
 
-# 所有输入/输出路径均相对于项目根目录，先切换工作目录
+# All input/output paths are relative to the project root, so switch there first
 ROOT = Path(__file__).resolve().parent
 os.chdir(ROOT)
 sys.path.insert(0, str(ROOT))
@@ -33,7 +32,7 @@ def print_topology_info(name, G):
         print(f"\n--- {name} : None ---")
         return
         
-    degrees = sorted([d for n, d in G.degree()], reverse=True)
+    degrees = sorted((d for _, d in G.degree()), reverse=True)
     
     print(f"\n--- {name} Topology Info ---")
     print(f"Nodes: {G.number_of_nodes()}, Edges: {G.number_of_edges()}")
@@ -75,7 +74,6 @@ def main():
         try:
             print(f"Generating BA Scale-Free Network (N={scale}, m=3)...")
             G = nx.barabasi_albert_graph(scale, 3)
-            pos = nx.spring_layout(G)
             for u, v in G.edges():
                 G[u][v]['weight'] = 1.0
             dataset_name = f"BA_{scale}"
@@ -85,8 +83,8 @@ def main():
     else:
         gml_path = os.path.join('data', 'testdata', f'{dataset_name}.gml')
         if not os.path.exists(gml_path):
-             # Try looking in raw if not found in testdata
-             gml_path = os.path.join('data', 'raw', f'{dataset_name}.gml')
+            # Try looking in raw if not found in testdata
+            gml_path = os.path.join('data', 'raw', f'{dataset_name}.gml')
              
         G, pos = load_graph(gml_path)
     

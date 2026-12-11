@@ -1,11 +1,12 @@
 # -*- coding: utf-8 -*-
-"""批量实验脚本：按预设任务列表依次调用 main.py。
+"""Batch experiment script: call main.py for each task in a preset list.
 
-用法：
-    python scripts/batch_run.py            # 使用下方默认任务
-    python scripts/batch_run.py --dry_run  # 只打印命令，不执行
+Usage:
+    python scripts/batch_run.py            # use the default tasks below
+    python scripts/batch_run.py --dry_run  # only print the commands
 
-任务列表在下方「实验任务配置」中定义，按论文实验需要自行增删。
+The task list is defined in the "experiment task config" section below.
+Add or remove entries as the experiments require.
 """
 import argparse
 import subprocess
@@ -14,11 +15,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# ---------------- 实验任务配置 ----------------
-REAL_DATASETS = ['GtsCe', 'Colt']               # data/ 下的 gml 名称
-SYNTHETIC_NODES = [50, 100]                     # BA 合成网络节点数
-ATTACK_MODES = ['random', 'target', 'hybrid']   # 攻击模式
-BATCH_SIZE = 5                                  # 每个任务的重复仿真次数
+# ---------------- Experiment task config ----------------
+REAL_DATASETS = ['GtsCe', 'Colt']               # gml names under data/
+SYNTHETIC_NODES = [50, 100]                     # node counts for the synthetic BA networks
+ATTACK_MODES = ['random', 'target', 'hybrid']   # attack modes
+BATCH_SIZE = 5                                  # repeat runs per task
 # ----------------------------------------------
 
 
@@ -37,8 +38,8 @@ def run_experiment(dataset, attack, batch_size, synthetic=False, nodes=None, dry
 
 
 def main():
-    parser = argparse.ArgumentParser(description='批量运行韧性仿真实验')
-    parser.add_argument('--dry_run', action='store_true', help='只打印命令，不实际运行')
+    parser = argparse.ArgumentParser(description='run the resilience simulation experiments in batch')
+    parser.add_argument('--dry_run', action='store_true', help='only print the commands, do not run them')
     args = parser.parse_args()
 
     for dataset in REAL_DATASETS:

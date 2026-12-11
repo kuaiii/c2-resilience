@@ -102,22 +102,19 @@ def assign_points(G, centers, is_weight):
     return assignments
 
 def generate_k(G, k):
-    centers = []
-    i = 0
-    nodes_num = G.number_of_nodes()
-    while i < k:
-        node = random.randint(0, nodes_num - 1)
-        if node not in centers:
-            centers.append(node)
-            i += 1
-    return centers
+    nodes = list(G.nodes())
+    if k >= len(nodes):
+        return nodes
+    return random.sample(nodes, k)
 
-def k_means(graph, k, strategy, is_weight):
+def k_means(graph, k, strategy, is_weight, max_iter=100):
     k_points = generate_k(graph, k)
     assignments = assign_points(graph, k_points, is_weight)
     old_assignments = None
     new_centers = []
-    while assignments != old_assignments:
+    for _ in range(max_iter):
+        if assignments == old_assignments:
+            break
         new_centers = update_centers(graph, assignments, strategy, is_weight)
         old_assignments = assignments
         assignments = assign_points(graph, new_centers, is_weight)
@@ -138,6 +135,7 @@ def GN(G, k):
     return assignments
 
 def improved_GN(G, k):
+    G = G.copy()
     for i in range(k):
         edge_betweenness = nx.edge_betweenness_centrality(G)
         edge = max(edge_betweenness, key=edge_betweenness.get)
@@ -158,6 +156,7 @@ def improved_GN(G, k):
     return assignments, communities
 
 def weight_improved_GN(G, k):
+    G = G.copy()
     for i in range(k):
         edge_betweenness = nx.edge_betweenness_centrality(G, weight='weight')
         edge = max(edge_betweenness, key=edge_betweenness.get)
@@ -257,7 +256,7 @@ def k_median_opt(G, points, is_weight):
     return best_center
 
 def k_median_vectorized(G, points, controller_num, is_weight):
-    # 优化后的k_median算法：使用矩阵运算加速和预计算距离
+    # Optimized k_median: vectorized matrix math on precomputed distances
     nodes_list = list(G.nodes())
     node_to_idx = {node: i for i, node in enumerate(nodes_list)}
     num_nodes = len(nodes_list)
@@ -302,7 +301,7 @@ def k_median_vectorized(G, points, controller_num, is_weight):
 
 # ----------------- E-RCP Logic -----------------
 
-def find_center(G, communities, β, is_weight):
+def find_center(G, communities, beta, is_weight):
     sorted_communities = sorted(communities, key=len, reverse=True)
     k = 0
     cover_nodes = 0
@@ -310,7 +309,7 @@ def find_center(G, communities, β, is_weight):
     centers = []
     
     for community in sorted_communities:
-        if cover_nodes >= total_nodes * β:
+        if cover_nodes >= total_nodes * beta:
             break
         k += 1
         cover_nodes += len(community)

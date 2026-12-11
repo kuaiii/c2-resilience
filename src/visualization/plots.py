@@ -8,24 +8,24 @@ def plt_graph(graph):
     plt.show()
 
 def plot_network(G, pos):
-    # 调整布局使其更紧凑
+    # Compress the layout to make it more compact
     pos_compressed = {node: (x*0.5, y*0.5) for node, (x, y) in pos.items()}
     
     plt.figure(figsize=(10, 10), facecolor='white')
     
-    # 绘制边
+    # Draw edges
     nx.draw_networkx_edges(G, pos_compressed, 
                           edge_color='k',
                           alpha=0.6,
                           width=5)
     
-    # 绘制节点
+    # Draw nodes
     nx.draw_networkx_nodes(G, pos_compressed,
                           node_color='#2B5B84',
                           node_size=500,
                           alpha=0.8)
     
-    # 添加节点标签
+    # Add node labels
     nx.draw_networkx_labels(G, pos_compressed, 
                            font_size=12,
                            font_color='white',

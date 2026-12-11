@@ -10,19 +10,19 @@ dist/
 venv/
 env/
 
-# ---- 数据（体积大，按需本地保留） ----
+# ---- data (large, keep locally) ----
 data/raw/
 data/processed/
 data/testdata/
 
-# ---- 实验输出 ----
+# ---- experiment output ----
 results/
 pictures/
 
-# ---- 备用/归档（历史代码，仅本地留存，不入库） ----
+# ---- archive (old code, local only) ----
 archive/
 
-# ---- IDE / 系统 ----
+# ---- IDE / OS ----
 .idea/
 .vscode/
 .trae/
@@ -30,7 +30,7 @@ archive/
 Thumbs.db
 *.swp
 
-# ---- 临时文件 ----
+# ---- temp files ----
 *.log
 *.tmp
 ~$*

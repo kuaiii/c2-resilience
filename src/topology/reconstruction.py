@@ -12,6 +12,9 @@ def calculate_formula(d):
 def construct_Two(G, controllers_rate):
     n = G.number_of_nodes()
     m = G.number_of_edges()
+    if n < 2 or controllers_rate <= 0:
+        # Nothing to reconstruct for a trivial graph or a zero controller rate
+        return G.copy()
     total_degree = 2 * m
     k = ceil(n * controllers_rate)
     

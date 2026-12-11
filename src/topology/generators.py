@@ -3,9 +3,8 @@ import networkx as nx
 import numpy as np
 import random
 from bisect import bisect
-from math import radians, sin, cos, asin, sqrt
 
-# 根据经纬度计算地理距离
+# Compute geographic distance from longitude and latitude
 def disN(lon1, lat1, lon2, lat2):
     coords = np.radians([lon1, lat1, lon2, lat2])
     lon1, lat1, lon2, lat2 = coords
@@ -47,7 +46,7 @@ def load_graph(name):
     nodes_with_pos = sum(1 for n in pos if pos[n] != (None, None))
     if nodes_with_pos < G.number_of_nodes() * 0.9: 
          use_geo_dist = False
-         print(f"大部分节点({G.number_of_nodes() - nodes_with_pos})缺少坐标，将使用跳数(weight=1.0)作为距离")
+         print(f"Most nodes ({G.number_of_nodes() - nodes_with_pos}) lack coordinates; using hop count (weight=1.0) as distance")
     
     for data in edges:
         node1, node2, _ = data
@@ -66,7 +65,7 @@ def load_graph(name):
             edge_weight[(node1, node2)] = None
             
     if valid_edges_count < G.number_of_edges() * 0.9:
-         print(f"有效地理距离边数不足 ({valid_edges_count}/{G.number_of_edges()})，全部使用跳数(weight=1.0)")
+         print(f"Too few edges with valid geographic distance ({valid_edges_count}/{G.number_of_edges()}); using hop count (weight=1.0) for all")
          for u, v in G.edges():
              edge_weight[(u, v)] = 1.0
          nx.set_edge_attributes(G, edge_weight, 'weight')
@@ -79,7 +78,10 @@ def load_graph(name):
         
     for key in edge_weight.keys():
         if edge_weight[key] is not None:
-            edge_weight[key] = round(edge_weight[key] / avg_weight, 2)
+            # Round the normalized distance, but keep a positive minimum so that
+            # two nearly coincident nodes never create a zero-length edge
+            weight = round(edge_weight[key] / avg_weight, 2)
+            edge_weight[key] = weight if weight > 0 else 0.01
         else:
             edge_weight[key] = 1.0
             
@@ -99,7 +101,11 @@ def generate_BA_network(N, gamma, L):
 
     c = 0
     G.add_nodes_from([x for x in range(N)])
-    while c < L:
+    # Cap the attempts so an unreachable edge count cannot hang the run
+    max_attempts = 1000 * max(L, 1)
+    attempts = 0
+    while c < L and attempts < max_attempts:
+        attempts += 1
         i = bisect(cum_eta, np.random.rand(2)[0])
         j = bisect(cum_eta, np.random.rand(2)[1])
         if i >= N or j >= N or i == j or G.has_edge(i, j):
