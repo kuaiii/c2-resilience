@@ -67,5 +67,5 @@ R 值为「性能–失效比例」曲线下面积，越接近 1 越韧。
 
 ## License
 
-[MIT](LICENSE) © 2025 Liwei Huang
+[MIT](LICENSE) © 2025 Yizhong Hu
 
